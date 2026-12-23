@@ -171,7 +171,7 @@ td.n{font-weight:700;white-space:nowrap}
 .keys i.k3{background:repeating-linear-gradient(135deg,#b9bdbb 0 3px,#e4e6e4 3px 6px)}
 
 /* ============================ 6×14 矩阵 ============================ */
-.m84{display:grid;grid-template-columns:68px repeat(14,minmax(26px,1fr));gap:2px;margin-top:22px}
+.m84{display:grid;grid-template-columns:112px repeat(13,minmax(40px,1fr));gap:2px;margin-top:22px;min-width:680px}
 .m84 .src{font-size:var(--t5);font-weight:700;color:var(--ink-2);display:flex;align-items:center}
 .m84 .vh{font-size:var(--t5);color:var(--ink-3);text-align:center;padding-bottom:6px;line-height:1.2}
 .m84 .vh em{display:block;font-style:normal;color:var(--ink-3)}
@@ -210,7 +210,7 @@ footer .fine{font-size:var(--t5);color:var(--ink-2);margin-top:28px;max-width:80
 
   <div class="facts reveal">
     <div><div class="n">2016</div><div class="k">历史窗口，7 天的 5 分钟点</div></div>
-    <div><div class="n">84</div><div class="k">天气矩阵：6 个源 × 14 个变量</div></div>
+    <div><div class="n">84</div><div class="k">旧文档所称模型天气维度；与数据库 13 类字段待对齐</div></div>
     <div><div class="n">259</div><div class="k">LightGBM 每个点一行特征</div></div>
     <div><div class="n">576</div><div class="k">两天的输出点数</div></div>
   </div>
@@ -327,7 +327,7 @@ footer .fine{font-size:var(--t5);color:var(--ink-2);margin-top:28px;max-width:80
       <thead><tr><th style="width:120px">组</th><th style="width:180px">补什么缺口</th><th>具体内容</th></tr></thead>
       <tbody>
         <tr><td class="n">历史 PV</td><td>日内形状与用户差异</td><td>7 天同刻 lag、日能量、峰值、峰谷、稳定性、容量代理、缺失标记</td></tr>
-        <tr><td class="n">天气</td><td>上限与波动来源</td><td>GHI、DNI、温度、风速、云量、降水、天气码，6 源共 84 列</td></tr>
+        <tr><td class="n">天气</td><td>上限与波动来源</td><td>数据库截图列出每源 13 类字段，其中 6 类为辐照；旧模型说明另称 6 源共 84 维，映射待核对</td></tr>
         <tr><td class="n">装机</td><td>量纲与物理边界</td><td>归一化分母、上限裁剪、容量缺失时的高分位代理</td></tr>
         <tr><td class="n">时间</td><td>对齐与合法性</td><td>小时、分钟、sin-cos、昼夜 mask、本地时区、节假日</td></tr>
       </tbody>
@@ -352,19 +352,27 @@ footer .fine{font-size:var(--t5);color:var(--ink-2);margin-top:28px;max-width:80
       夜间真实出力接近 0，预测偏 3 kW 就能让相对误差上百。所以主结论只看白天分桶，夜间只保证“输出接近 0”。
     </div>
 
-    <h3 class="reveal">天气：6 个源 × 14 个变量</h3>
-    <p class="reveal">TFT 和 LightGBM 吃完整的 84 列。TimeXer 生产上常只用辐照类子集，书稿写的是 4 源，另有把 6 源接进去的新版本在并行。</p>
+    <h3 class="reveal">天气字段与第 14 项候选「天气码」</h3>
+    <p class="reveal">用户提供的数据库截图列出 6 源、每源 13 类原始天气字段，其中 6 类为辐照。旧版 TFT / LightGBM 文档把天气输入写作 raw84（6 × 14 维）。下图仅展示截图中的字段。TimeXer 生产上常只用辐照类子集，书稿写的是 4 源，另有 6 源版本并行。</p>
+    <p class="reveal">六个来源标识为 <code>bom</code>、<code>gfs</code>、<code>dwd-icon</code>、<code>meteofrance</code>、<code>ecmwf</code>、<code>gem</code>（由项目使用者补充确认）。图中展示顺序不代表训练 schema 的实际列顺序，也不代表 TimeXer 的四源子集已确定。</p>
 
-    <div class="m84 reveal" id="m84"></div>
+    <div style="overflow-x:auto"><div class="m84 reveal" id="m84"></div></div>
     <div class="keys reveal" style="margin-top:12px">
-      <span><i style="background:#cfd9ea"></i>书稿点名的变量</span>
-      <span><i style="background:#edeeed"></i>书稿未列明</span>
-      <span><i style="background:#12161a"></i>顺序锁</span>
+      <span><i style="background:#cfd9ea"></i>数据库截图列明的字段</span>
+      <span><i style="background:#12161a"></i>短波辐照：人工特征 + PCA</span>
+    </div>
+    <div class="callout reveal">
+      <span class="h">辐照是核心输入，但数据库字段数不等于模型维度</span>
+      <code>shortwave_radiation_instant</code>、<code>shortwave_radiation</code> 在截图中标为“人工特征 + PCA”；<code>direct_radiation_instant</code>、<code>direct_radiation</code>、<code>direct_normal_irradiance_instant</code>、<code>direct_normal_irradiance</code> 标为 PCA。其余字段是 <code>apparent_temperature</code>、<code>temperature_2m</code>、<code>relativehumidity_2m</code>、<code>precipitation</code>、<code>cloudcover</code>、<code>cloudcover_low</code>、<code>cloudcover_high</code>，截图也标为 PCA。PCA 后的维度待核实。
+    </div>
+    <div class="callout reveal">
+      <span class="h">第 14 项候选 · 天气码 <code>weathercode</code></span>
+      天气码表示晴、雨、雪等天气现象。LightGBM 特征表提到天气码统计，积雪识别也会用到 ECMWF 天气码。是否按源将天气码计入 raw84，还需核对训练字段清单。<a href="pv-weather-features.html#weathercode">查看天气字段速查表</a>
     </div>
 
     <div class="callout warn reveal">
       <span class="h">换顺序不会报错，只会变钝</span>
-      84 列是平铺进网络的。变量顺序一变，模型照样跑，只是默默变差。所以“源、变量顺序、缺失填补”必须写进数据字典，而不是靠人记。
+      既有模型说明把天气输入写作 84 列，并按固定顺序平铺。数据库截图只确认了每源 13 类字段；两者的映射待查预处理代码。无论最终维度如何，训练与线上必须使用同一套来源、变量顺序和缺失填补规则，否则模型可能正常运行但精度变差。
     </div>
 
     <h3 class="reveal">历史 PV：同刻七天 lag</h3>
@@ -541,8 +549,8 @@ footer .fine{font-size:var(--t5);color:var(--ink-2);margin-top:28px;max-width:80
             <rect x="512" y="24" width="120" height="32"/><rect x="640" y="24" width="120" height="32"/>
           </g>
           <g font-size="12" font-weight="700" fill="#4c5257" text-anchor="middle">
-            <text x="60" y="45">源 1</text><text x="188" y="45">源 2</text><text x="316" y="45">源 3</text>
-            <text x="444" y="45">源 4</text><text x="572" y="45">源 5</text><text x="700" y="45">源 6</text>
+            <text x="60" y="45">bom</text><text x="188" y="45">gfs</text><text x="316" y="45">dwd-icon</text>
+            <text x="444" y="45">meteofrance</text><text x="572" y="45">ecmwf</text><text x="700" y="45">gem</text>
           </g>
 
           <rect x="0" y="80" width="760" height="42" fill="#cfd9ea"/>
@@ -802,7 +810,7 @@ footer .fine{font-size:var(--t5);color:var(--ink-2);margin-top:28px;max-width:80
     <p class="big reveal">一条链、三个模型、四次覆盖。</p>
     <p class="fine">
       来源：sigen-ai-book 的 PV 预测章节与算法平台架构章节，以及四张模型架构图。本页是对书稿的可视化重述。<br>
-      图中数值、色块宽度、格子亮度均为示意，只表达结构与口径，不代表真实数据。书稿未列明的信息（十四个变量的全称、二百五十九维的分组维数、六个天气源的名称）未作杜撰。<br>
+      图中数值、色块宽度、格子亮度及来源排列均为示意，只表达结构与口径，不代表真实数据或特征列顺序。六源名称由项目使用者补充确认；数据库截图列出每源 13 类字段，旧文档的 14 维模型输入尚未与其对齐。二百五十九维分组维数未作杜撰。<br>
       已知口径冲突三处：TimeXer 四源与六源并存；未来天气的粒度同时写作两百八十八点与四十八小时；TFT 输出为单日而链路需要两日。
     </p>
   </div>
@@ -906,11 +914,12 @@ footer .fine{font-size:var(--t5);color:var(--ink-2);margin-top:28px;max-width:80
     });
   }
 
-  /* ---------- 6 × 14 矩阵 ---------- */
+  /* ---------- 数据库 6 × 13 原始字段矩阵；模型 raw84 另待核对 ---------- */
   var m = document.getElementById("m84");
   if (m){
-    var vars = ["GHI","DNI","温度","风速","降水","云量","天气码","","","","","","",""];
-    var named = 7;
+    var sources = ["bom","gfs","dwd-icon","meteofrance","ecmwf","gem"];
+    var vars = ["短波瞬时","短波","直射瞬时","直射","DNI瞬时","DNI","体感温","2米温","2米湿","降水","总云","低云","高云"];
+    var fields = ["shortwave_radiation_instant","shortwave_radiation","direct_radiation_instant","direct_radiation","direct_normal_irradiance_instant","direct_normal_irradiance","apparent_temperature","temperature_2m","relativehumidity_2m","precipitation","cloudcover","cloudcover_low","cloudcover_high"];
     var f2 = document.createDocumentFragment();
 
     var blank = document.createElement("div");
@@ -919,26 +928,23 @@ footer .fine{font-size:var(--t5);color:var(--ink-2);margin-top:28px;max-width:80
     vars.forEach(function(v, i){
       var vh = document.createElement("div");
       vh.className = "vh";
-      if (v){
-        vh.textContent = v;
-      } else {
-        vh.innerHTML = "—<em>未列明</em>";
-      }
+      vh.textContent = v;
+      vh.title = fields[i];
       f2.appendChild(vh);
     });
 
-    for (var s = 0; s < 6; s++){
+    for (var s = 0; s < sources.length; s++){
       var src = document.createElement("div");
       src.className = "src";
-      src.textContent = "源 " + (s + 1);
+      src.textContent = sources[s];
       f2.appendChild(src);
-      for (var v2 = 0; v2 < 14; v2++){
+      for (var v2 = 0; v2 < vars.length; v2++){
         var cell = document.createElement("div");
-        cell.className = "cell" + (v2 < named ? " on" : "") + (v2 === 0 ? " lock" : "");
-        cell.textContent = v2 < named ? "●" : "";
-        cell.title = "源 " + (s + 1) + " 的第 " + (v2 + 1) + " 列" +
-                     (v2 < named ? "（" + vars[v2] + "）" : "（书稿未列明）") +
-                     "　平铺序号 " + (s * 14 + v2) + "，顺序必须与训练一致";
+        cell.className = "cell on" + (v2 < 2 ? " lock" : "");
+        cell.textContent = "●";
+        cell.title = sources[s] + " 的第 " + (v2 + 1) + " 列" +
+                     "（" + fields[v2] + "）" +
+                     "　示意平铺序号 " + (s * vars.length + v2) + "；实际顺序必须与训练一致";
         f2.appendChild(cell);
       }
     }

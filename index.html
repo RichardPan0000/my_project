@@ -805,7 +805,10 @@
             <tbody>
               <tr><td>历史 PV</td><td>最近 2016 个 5 分钟点，缺失按同刻历史均值、插值、前后填补兜底。</td></tr>
               <tr><td>TimeXer NWP</td><td>常用 4 源辐照类天气，历史 168 小时 + 未来 48 小时。</td></tr>
-              <tr><td>TFT / LGBM NWP</td><td>raw84，6 个天气源乘 14 个变量。</td></tr>
+              <tr><td>TFT / LGBM NWP</td><td>既有模型说明称 raw84，即 6 源 × 14 维。六源标识：<code>bom</code>、<code>gfs</code>、<code>dwd-icon</code>、<code>meteofrance</code>、<code>ecmwf</code>、<code>gem</code>；展示顺序不代表训练列顺序。</td></tr>
+              <tr><td>数据库天气字段</td><td>用户提供的数据库截图列出每源 13 类：<code>shortwave_radiation_instant</code>、<code>shortwave_radiation</code>、<code>direct_radiation_instant</code>、<code>direct_radiation</code>、<code>direct_normal_irradiance_instant</code>、<code>direct_normal_irradiance</code>、<code>apparent_temperature</code>、<code>temperature_2m</code>、<code>relativehumidity_2m</code>、<code>precipitation</code>、<code>cloudcover</code>、<code>cloudcover_low</code>、<code>cloudcover_high</code>。</td></tr>
+              <tr><td>第 14 项候选</td><td><a href="pv-weather-features.html#weathercode">天气码 <code>weathercode</code></a> 表示晴、雨、雪等天气现象。项目记录了 LightGBM 天气码统计和 ECMWF 天气码辅助积雪识别。是否计入每源 14 维输入，仍需核对训练字段清单。</td></tr>
+              <tr><td>特征处理</td><td>截图显示两项短波辐照字段进入“人工特征 + PCA”，其余 11 项标为 PCA；天气码的处理方式与 PCA 后的维度待核实。</td></tr>
               <tr><td>day mask</td><td>夜间置零，基础模型和最终结果口径要一致。</td></tr>
               <tr><td>缺 NWP</td><td>站点列表、PV 数组、天气数组、mask 必须同步剔除。</td></tr>
             </tbody>
@@ -826,6 +829,7 @@
               <tr><td><code>y_wea</code></td><td><code>[B,288,84]</code> 或 <code>[B,48,84]</code></td><td>未来天气。</td></tr>
             </tbody>
           </table>
+          <div class="note">以上天气张量形状来自既有模型说明。数据库截图列出每源 13 类字段；进入模型前的人工特征、PCA 与 84 维之间如何映射，仍需对照预处理代码。</div>
           <ul>
             <li>评估固定看 `first_day_288 + full_metric_mask + non_negative_clip + quiet-day`。</li>
             <li>必须保存 `pred.npy / true.npy / metric_mask.npy`，否则 bad case 只能重跑。</li>
@@ -850,6 +854,7 @@
           <div class="kicker">2.4.1 / PV预测 / 三模型架构 / TimeXer</div>
           <h2>2.4.1 TimeXer：长历史 + 天气残差</h2>
           <p class="lead">结论：TimeXer 把过去 7 天切成小时 patch，再用天气和时间修正预测。</p>
+          <div class="note">口径更新：用户提供的另一张 PV 模型流程图包含未来 35 小时天气、预测头 420 点、最终取一天 288 点；下图仍保留原手册的 48 小时 / 576 点版本。两图的模型归属与版本关系尚待核实，<a href="forecast-models-tft-timexer.html#user-pv-flow">查看新图的流程重述</a>。</div>
           <div class="figure">
             <div class="figure-title">TimeXer 详细架构图</div>
             <div style="overflow-x:auto"><svg style="display:block;width:100%;min-width:780px;height:auto" viewBox="0 0 1000 390" role="img" aria-label="TimeXer 结构">
@@ -920,8 +925,8 @@
             <rect x="512" y="24" width="120" height="32"/><rect x="640" y="24" width="120" height="32"/>
           </g>
           <g font-size="12" font-weight="700" fill="#4c5257" text-anchor="middle">
-            <text x="60" y="45">源 1</text><text x="188" y="45">源 2</text><text x="316" y="45">源 3</text>
-            <text x="444" y="45">源 4</text><text x="572" y="45">源 5</text><text x="700" y="45">源 6</text>
+            <text x="60" y="45">bom</text><text x="188" y="45">gfs</text><text x="316" y="45">dwd-icon</text>
+            <text x="444" y="45">meteofrance</text><text x="572" y="45">ecmwf</text><text x="700" y="45">gem</text>
           </g>
 
           <rect x="0" y="80" width="760" height="42" fill="#cfd9ea"/>
